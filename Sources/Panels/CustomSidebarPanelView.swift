@@ -95,21 +95,9 @@ struct CustomSidebarPanelView: View {
     }
 
     private func buildCustomSidebarDataContext(now: Date) -> [String: SwiftValue] {
-        let selectedId = tabManager.selectedTabId
-        let workspaces = tabManager.tabs.enumerated().map { index, workspace in
-            workspace.customSidebarWorkspaceSnapshot(
-                index: index,
-                selectedId: selectedId,
-                unreadCount: sidebarUnread.unreadCount(forWorkspaceId: workspace.id)
-            )
-        }
-        let selectedWorkspace = tabManager.tabs.first { $0.id == selectedId }
-        let snapshot = CustomSidebarContextSnapshot(
-            workspaces: workspaces,
-            selectedWorkspaceId: selectedId,
-            selectedWorkspaceTitle: selectedWorkspace?.customTitle ?? selectedWorkspace?.title ?? "",
-            totalUnreadCount: sidebarUnread.totalUnreadCount,
-            now: now
+        let snapshot = tabManager.customSidebarContextSnapshot(
+            now: now,
+            unreadSnapshot: sidebarUnread.snapshot
         )
         return CustomSidebarDataContextBuilder().dataContext(for: snapshot)
     }

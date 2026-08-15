@@ -91,12 +91,15 @@ The repo includes ready-to-copy sidebars in `Examples/CustomSidebars/`:
   review, progress, research, and done.
 - `finder.swift` shows a macOS Finder-style workspace browser with a source
   list, selected workspace details, and tabs.
+- `booster.swift` preserves real cmux groups and emphasizes structured agent
+  activity and needs-input state. See [Booster sidebar](booster-sidebar.md).
 
 Install one from a cmux checkout:
 
     mkdir -p ~/.config/cmux/sidebars
     cp Examples/CustomSidebars/status-board.swift ~/.config/cmux/sidebars/status-board.swift
     cp Examples/CustomSidebars/finder.swift ~/.config/cmux/sidebars/finder.swift
+    cp Examples/CustomSidebars/booster.swift ~/.config/cmux/sidebars/booster.swift
 
 Then validate and open it as a Bonsplit pane:
 
@@ -135,7 +138,12 @@ with:
 
 - `workspaces` — array, one per workspace. Always present: `id`, `title`,
   `selected` (Bool), `pinned` (Bool), `index` (Int), `directory`, `ports`
-  (array of Int) + `portCount`, `unread` (Int notifications), `tabs` + `tabCount`.
+  (array of Int) + `portCount`, `unread` (Int notifications), `tabs` +
+  `tabCount`, `agents` + `agentCount`, `activeAgentCount`,
+  `waitingAgentCount`, `needsInput`, and `isUnread` (notification-derived or
+  manually marked). `groupId` is present for grouped workspaces and
+  `taskStatus` is cmux's effective
+  `todo|working|needs-attention|review|done` state.
   Present when the workspace has them (use `if let` / ternary): `description`,
   `color` (hex), `branch` + `dirty` (Bool) from git, `pr`
   (`{ number, label, url, status: open|merged|closed, stale, branch }`, the
@@ -144,11 +152,22 @@ with:
   `progress` (`{ value: 0..1, label }`), `latestMessage` (last agent message),
   `latestPrompt` (last submitted prompt), `latestAt` (epoch), `remote`
   (`{ target, state, connected }`).
-- `tabs` (per workspace) — array of surfaces. Always: `id`, `title`,
-  `focused` (Bool), `pinned` (Bool). When available: `directory`, `branch` +
-  `dirty`, `ports` (array of Int).
+- `groups` — real cmux workspace groups in authoritative order. Always: `id`,
+  `name`, `collapsed`, `pinned`, `anchorWorkspaceId`, `index`, and
+  `memberCount`. Present when set: `color` (hex) and `icon` (SF Symbol).
+  Membership remains authoritative on `workspaces[].groupId`.
+- `agents` (per workspace and per tab) — structured cmux hook lifecycles.
+  Always: `key`, `label`, `state` (`unknown|running|idle|needsInput`), and
+  `surfaceId`. These values use cmux agent metadata; they are not inferred
+  from terminal titles.
+- `tabs` (per workspace) — array of surfaces. Always: `id`, `title`, `kind`,
+  `focused` (Bool), `pinned` (Bool), `unread` (Int), `ports` (array of Int),
+  `agents`, `agentCount`, and `needsInput`. When available: `directory`,
+  `branch` + `dirty`.
 - `workspaceCount` — Int. `selectedTitle` — active workspace's title.
-  `selectedId` — its id. `unreadTotal` — total unread notifications.
+  `selectedId` — its id. `groupCount` — Int. `unreadTotal` — total unread
+  notifications. `activeAgentCount`, `waitingAgentCount`, and
+  `waitingWorkspaceCount` provide compact global summaries.
 - `clock` — `{ time ("HH:mm:ss"), hour, minute, second, weekday, epoch }`. The
   sidebar re-renders about once a second, so clocks/countdowns and workspace
   changes are live.
@@ -247,8 +266,9 @@ it runs that cmux command through the same dispatcher as the `cmux` CLI:
 
 Use real method and parameter names. Common ones: `workspace.select`
 (`workspace_id`), `surface.focus` (`surface_id`), `workspace.reorder`
-(`workspace_id` + `index`). Run `cmux docs api` to discover the full command
-surface.
+(`workspace_id` + `index`), and `workspace.group.collapse` /
+`workspace.group.expand` (`group_id`). Run `cmux docs api` to discover the full
+command surface.
 
 ## Drag-and-drop reordering (persisted)
 

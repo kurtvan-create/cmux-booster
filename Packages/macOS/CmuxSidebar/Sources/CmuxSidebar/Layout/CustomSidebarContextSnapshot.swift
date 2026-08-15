@@ -5,8 +5,8 @@ public import Foundation
 /// The app assembles this from the live tab manager, the per-workspace state,
 /// and the current wall-clock instant on each `TimelineView` tick. The
 /// data-context builder maps it to the top-level interpreter dictionary
-/// (`workspaces`, `workspaceCount`, `selectedTitle`, `selectedId`,
-/// `unreadTotal`, `clock`).
+/// (`workspaces`, `groups`, aggregate attention counts, selection, unread,
+/// and `clock`).
 public struct CustomSidebarContextSnapshot: Sendable, Equatable {
     /// The ordered workspaces shown in the sidebar.
     public let workspaces: [CustomSidebarWorkspaceSnapshot]
@@ -19,6 +19,8 @@ public struct CustomSidebarContextSnapshot: Sendable, Equatable {
     public let totalUnreadCount: Int
     /// The wall-clock instant the `clock` object is derived from.
     public let now: Date
+    /// Real cmux workspace groups in authoritative group order.
+    public let groups: [CustomSidebarWorkspaceGroupSnapshot]
 
     /// Creates a context snapshot from already-resolved values.
     public init(
@@ -26,12 +28,14 @@ public struct CustomSidebarContextSnapshot: Sendable, Equatable {
         selectedWorkspaceId: UUID?,
         selectedWorkspaceTitle: String,
         totalUnreadCount: Int,
-        now: Date
+        now: Date,
+        groups: [CustomSidebarWorkspaceGroupSnapshot] = []
     ) {
         self.workspaces = workspaces
         self.selectedWorkspaceId = selectedWorkspaceId
         self.selectedWorkspaceTitle = selectedWorkspaceTitle
         self.totalUnreadCount = totalUnreadCount
         self.now = now
+        self.groups = groups
     }
 }
