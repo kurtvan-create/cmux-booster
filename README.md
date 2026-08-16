@@ -1,3 +1,13 @@
+> **Status: parked (2026-08-15).** Day-to-day sidebar work moved to
+> [cmux-sidebars](https://github.com/kurtvan-create/cmux-sidebars), a sidebar-only
+> repo that runs on stock cmux with no rebuild. This fork is kept for one reason:
+> the additive custom-sidebar projection (real groups, structured agent state,
+> surfaces) in `Packages/macOS/CmuxSidebar/.../CustomSidebar*Snapshot.swift`,
+> `CustomSidebarDataContextBuilder.swift`, and `Sources/*+CustomSidebarSnapshot.swift`
+> is a candidate for an upstream PR to manaflow-ai/cmux. If it lands, cmux-sidebars
+> can switch from directory rules to real groups. Do not build or install this
+> fork for daily use. See `docs/booster-sidebar-architecture.md` for the audit.
+
 <h1 align="center">cmux</h1>
 <p align="center">A Ghostty-based macOS terminal with vertical tabs and notifications for AI coding agents</p>
 

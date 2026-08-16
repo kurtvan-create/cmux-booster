@@ -26,8 +26,27 @@ public struct CustomSidebarSurfaceSnapshot: Sendable, Equatable {
     public let gitIsDirty: Bool
     /// The surface's listening ports, or empty when none (`tabs[i].ports`).
     public let listeningPorts: [Int]
+    /// The real cmux surface kind (`tabs[i].kind`).
+    public let kindRawValue: String
+    /// Whether the surface carries unread attention (`tabs[i].unread`).
+    public let unreadCount: Int
+    /// Structured agent lifecycles owned by this surface (`tabs[i].agents`).
+    public let agents: [CustomSidebarAgentSnapshot]
 
     /// Creates a surface snapshot from already-resolved leaf values.
+    ///
+    /// - Parameters:
+    ///   - panelId: The real panel identifier.
+    ///   - title: The surface title.
+    ///   - isFocused: Whether this surface is focused.
+    ///   - isPinned: Whether this surface is pinned.
+    ///   - directory: The working directory, when known.
+    ///   - gitBranch: The Git branch, when known.
+    ///   - gitIsDirty: Whether that branch has uncommitted changes.
+    ///   - listeningPorts: Ports attributed to this surface.
+    ///   - kindRawValue: The real cmux surface kind.
+    ///   - unreadCount: The projected unread indicator count.
+    ///   - agents: Structured agent lifecycles owned by this surface.
     public init(
         panelId: UUID,
         title: String,
@@ -36,7 +55,10 @@ public struct CustomSidebarSurfaceSnapshot: Sendable, Equatable {
         directory: String?,
         gitBranch: String?,
         gitIsDirty: Bool,
-        listeningPorts: [Int]
+        listeningPorts: [Int],
+        kindRawValue: String = "unknown",
+        unreadCount: Int = 0,
+        agents: [CustomSidebarAgentSnapshot] = []
     ) {
         self.panelId = panelId
         self.title = title
@@ -46,5 +68,8 @@ public struct CustomSidebarSurfaceSnapshot: Sendable, Equatable {
         self.gitBranch = gitBranch
         self.gitIsDirty = gitIsDirty
         self.listeningPorts = listeningPorts
+        self.kindRawValue = kindRawValue
+        self.unreadCount = unreadCount
+        self.agents = agents
     }
 }

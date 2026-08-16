@@ -277,7 +277,7 @@ struct CustomSidebarDataContextBuilderTests {
         #expect(progress?.member("label") == nil)
     }
 
-    @Test("Surface enrichment fields appear only when present")
+    @Test("Surface fields include stable defaults and optional enrichment")
     func surfaceFields() {
         let builder = CustomSidebarDataContextBuilder()
         let id = UUID()
@@ -306,6 +306,108 @@ struct CustomSidebarDataContextBuilderTests {
         let bare = builder.surfaceValue(minimalSurface(id: id))
         #expect(bare.member("directory") == nil)
         #expect(bare.member("branch") == nil)
-        #expect(bare.member("ports") == nil)
+        #expect(bare.member("ports") == .array([]))
+    }
+
+    @Test("Real groups and structured agent lifecycle are projected")
+    func groupsAndAgents() {
+        let builder = CustomSidebarDataContextBuilder(calendar: fixedCalendar())
+        let workspaceId = UUID()
+        let surfaceId = UUID()
+        let groupId = UUID()
+        let running = CustomSidebarAgentSnapshot(
+            key: "codex",
+            displayName: "Codex",
+            stateRawValue: "running",
+            surfaceId: surfaceId
+        )
+        let waiting = CustomSidebarAgentSnapshot(
+            key: "claude_code",
+            displayName: "Claude Code",
+            stateRawValue: "needsInput",
+            surfaceId: surfaceId
+        )
+        let surface = CustomSidebarSurfaceSnapshot(
+            panelId: surfaceId,
+            title: "Claude",
+            isFocused: true,
+            isPinned: false,
+            directory: "/repo",
+            gitBranch: "feature/sidebar",
+            gitIsDirty: true,
+            listeningPorts: [4321],
+            kindRawValue: "terminal",
+            unreadCount: 1,
+            agents: [waiting]
+        )
+        let workspace = CustomSidebarWorkspaceSnapshot(
+            id: workspaceId,
+            title: "Build sidebar",
+            isSelected: true,
+            isPinned: false,
+            index: 1,
+            directory: "/repo",
+            listeningPorts: [4321],
+            unreadCount: 2,
+            surfaces: [surface],
+            surfaceCount: 1,
+            customDescription: nil,
+            customColor: "#A06CD5",
+            gitBranch: "feature/sidebar",
+            gitIsDirty: true,
+            pullRequestValues: [],
+            progress: nil,
+            latestConversationMessage: nil,
+            latestSubmittedMessage: nil,
+            latestSubmittedAt: nil,
+            remote: nil,
+            groupId: groupId,
+            taskStatusRawValue: "needs-attention",
+            agents: [running, waiting]
+        )
+        let group = CustomSidebarWorkspaceGroupSnapshot(
+            id: groupId,
+            name: "Client work",
+            isCollapsed: false,
+            isPinned: true,
+            anchorWorkspaceId: workspaceId,
+            customColor: "#C9793B",
+            iconSymbol: "folder.fill",
+            index: 0,
+            memberCount: 3
+        )
+        let context = builder.dataContext(for: CustomSidebarContextSnapshot(
+            workspaces: [workspace],
+            selectedWorkspaceId: workspaceId,
+            selectedWorkspaceTitle: workspace.title,
+            totalUnreadCount: 2,
+            now: Date(timeIntervalSince1970: 0),
+            groups: [group]
+        ))
+
+        #expect(context["groupCount"] == .int(1))
+        #expect(context["activeAgentCount"] == .int(1))
+        #expect(context["waitingAgentCount"] == .int(1))
+        #expect(context["waitingWorkspaceCount"] == .int(1))
+
+        let groupValue = context["groups"]?.iterationValues?.first
+        #expect(groupValue?.member("id") == .string(groupId.uuidString))
+        #expect(groupValue?.member("collapsed") == .bool(false))
+        #expect(groupValue?.member("memberCount") == .int(3))
+
+        let workspaceValue = context["workspaces"]?.iterationValues?.first
+        #expect(workspaceValue?.member("groupId") == .string(groupId.uuidString))
+        #expect(workspaceValue?.member("taskStatus") == .string("needs-attention"))
+        #expect(workspaceValue?.member("needsInput") == .bool(true))
+        #expect(workspaceValue?.member("isUnread") == .bool(true))
+        #expect(workspaceValue?.member("activeAgentCount") == .int(1))
+        #expect(workspaceValue?.member("waitingAgentCount") == .int(1))
+        #expect(workspaceValue?.member("agents")?.iterationValues?.last?.member("label") == .string("Claude Code"))
+
+        let surfaceValue = workspaceValue?.member("tabs")?.iterationValues?.first
+        #expect(surfaceValue?.member("kind") == .string("terminal"))
+        #expect(surfaceValue?.member("unread") == .int(1))
+        #expect(surfaceValue?.member("ports") == .array([.int(4321)]))
+        #expect(surfaceValue?.member("needsInput") == .bool(true))
     }
 }

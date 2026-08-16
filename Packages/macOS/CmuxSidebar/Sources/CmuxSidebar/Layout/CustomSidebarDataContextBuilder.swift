@@ -26,11 +26,20 @@ public struct CustomSidebarDataContextBuilder {
 
     /// Projects the snapshot into the top-level interpreter data dictionary.
     ///
-    /// Mirrors the original `customSidebarDataContext(now:)` output exactly:
-    /// `workspaces`, `workspaceCount`, `selectedTitle`, `selectedId`,
-    /// `unreadTotal`, and `clock`.
+    /// Includes workspaces, real workspace groups, aggregate agent counts,
+    /// selection, unread state, and the live clock.
     public func dataContext(for snapshot: CustomSidebarContextSnapshot) -> [String: SwiftValue] {
         let workspaces: [SwiftValue] = snapshot.workspaces.map(workspaceValue(_:))
+        let groups: [SwiftValue] = snapshot.groups.map(groupValue(_:))
+        let activeAgentCount = snapshot.workspaces.reduce(0) { partial, workspace in
+            partial + workspace.agents.filter { $0.stateRawValue == "running" }.count
+        }
+        let waitingAgentCount = snapshot.workspaces.reduce(0) { partial, workspace in
+            partial + workspace.agents.filter { $0.stateRawValue == "needsInput" }.count
+        }
+        let waitingWorkspaceCount = snapshot.workspaces.filter { workspace in
+            workspace.agents.contains { $0.stateRawValue == "needsInput" }
+        }.count
         let components = calendar.dateComponents(
             [.hour, .minute, .second, .weekday],
             from: snapshot.now
@@ -49,11 +58,39 @@ public struct CustomSidebarDataContextBuilder {
         return [
             "workspaces": .array(workspaces),
             "workspaceCount": .int(snapshot.workspaces.count),
+            "groups": .array(groups),
+            "groupCount": .int(snapshot.groups.count),
+            "activeAgentCount": .int(activeAgentCount),
+            "waitingAgentCount": .int(waitingAgentCount),
+            "waitingWorkspaceCount": .int(waitingWorkspaceCount),
             "selectedTitle": .string(snapshot.selectedWorkspaceTitle),
             "selectedId": .string(snapshot.selectedWorkspaceId?.uuidString ?? ""),
             "unreadTotal": .int(snapshot.totalUnreadCount),
             "clock": clock,
         ]
+    }
+
+    /// Projects one real workspace group into the interpreter value tree.
+    ///
+    /// - Parameter group: The group snapshot to project.
+    /// - Returns: The interpreter object exposed in the top-level `groups` array.
+    public func groupValue(_ group: CustomSidebarWorkspaceGroupSnapshot) -> SwiftValue {
+        var fields: [String: SwiftValue] = [
+            "id": .string(group.id.uuidString),
+            "name": .string(group.name),
+            "collapsed": .bool(group.isCollapsed),
+            "pinned": .bool(group.isPinned),
+            "anchorWorkspaceId": .string(group.anchorWorkspaceId.uuidString),
+            "index": .int(group.index),
+            "memberCount": .int(group.memberCount),
+        ]
+        if let color = group.customColor, !color.isEmpty {
+            fields["color"] = .string(color)
+        }
+        if let icon = group.iconSymbol, !icon.isEmpty {
+            fields["icon"] = .string(icon)
+        }
+        return .object(fields)
     }
 
     /// Projects one workspace's snapshot into the interpreter value tree.
@@ -71,9 +108,21 @@ public struct CustomSidebarDataContextBuilder {
             "ports": .array(workspace.listeningPorts.map { .int($0) }),
             "portCount": .int(workspace.listeningPorts.count),
             "unread": .int(workspace.unreadCount),
+            "isUnread": .bool(workspace.isUnread || workspace.unreadCount > 0),
             "tabs": .array(workspace.surfaces.map(surfaceValue(_:))),
             "tabCount": .int(workspace.surfaceCount),
+            "agents": .array(workspace.agents.map(agentValue(_:))),
+            "agentCount": .int(workspace.agents.count),
+            "activeAgentCount": .int(workspace.agents.filter { $0.stateRawValue == "running" }.count),
+            "waitingAgentCount": .int(workspace.agents.filter { $0.stateRawValue == "needsInput" }.count),
+            "needsInput": .bool(workspace.agents.contains { $0.stateRawValue == "needsInput" }),
         ]
+        if let groupId = workspace.groupId {
+            fields["groupId"] = .string(groupId.uuidString)
+        }
+        if let taskStatus = workspace.taskStatusRawValue, !taskStatus.isEmpty {
+            fields["taskStatus"] = .string(taskStatus)
+        }
         if let description = workspace.customDescription, !description.isEmpty {
             fields["description"] = .string(description)
         }
@@ -122,6 +171,12 @@ public struct CustomSidebarDataContextBuilder {
             "title": .string(surface.title),
             "focused": .bool(surface.isFocused),
             "pinned": .bool(surface.isPinned),
+            "kind": .string(surface.kindRawValue),
+            "unread": .int(surface.unreadCount),
+            "ports": .array(surface.listeningPorts.map { .int($0) }),
+            "agents": .array(surface.agents.map(agentValue(_:))),
+            "agentCount": .int(surface.agents.count),
+            "needsInput": .bool(surface.agents.contains { $0.stateRawValue == "needsInput" }),
         ]
         if let directory = surface.directory, !directory.isEmpty {
             surfaceFields["directory"] = .string(directory)
@@ -130,9 +185,19 @@ public struct CustomSidebarDataContextBuilder {
             surfaceFields["branch"] = .string(branch)
             surfaceFields["dirty"] = .bool(surface.gitIsDirty)
         }
-        if !surface.listeningPorts.isEmpty {
-            surfaceFields["ports"] = .array(surface.listeningPorts.map { .int($0) })
-        }
         return .object(surfaceFields)
+    }
+
+    /// Projects one structured coding-agent lifecycle into the interpreter tree.
+    ///
+    /// - Parameter agent: The agent lifecycle snapshot to project.
+    /// - Returns: The interpreter object exposed in a workspace or surface `agents` array.
+    public func agentValue(_ agent: CustomSidebarAgentSnapshot) -> SwiftValue {
+        .object([
+            "key": .string(agent.key),
+            "label": .string(agent.displayName),
+            "state": .string(agent.stateRawValue),
+            "surfaceId": .string(agent.surfaceId.uuidString),
+        ])
     }
 }

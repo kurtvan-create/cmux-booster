@@ -56,6 +56,8 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
     public let listeningPorts: [Int]
     /// The workspace's unread count (`workspaces[i].unread`).
     public let unreadCount: Int
+    /// Whether the workspace has notification-derived or manual unread state.
+    public let isUnread: Bool
     /// Surfaces in pane order (`workspaces[i].tabs`).
     public let surfaces: [CustomSidebarSurfaceSnapshot]
     /// Total surface count across panes (`workspaces[i].tabCount`).
@@ -84,6 +86,12 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
     public let latestSubmittedAt: Date?
     /// Remote projection; omitted when `nil` (`workspaces[i].remote`).
     public let remote: Remote?
+    /// The real cmux group identity, or `nil` for an ungrouped workspace.
+    public let groupId: UUID?
+    /// The effective cmux task status raw value.
+    public let taskStatusRawValue: String?
+    /// Structured coding-agent lifecycles in surface order.
+    public let agents: [CustomSidebarAgentSnapshot]
 
     /// Creates a workspace snapshot from already-resolved leaf values.
     public init(
@@ -95,6 +103,7 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
         directory: String,
         listeningPorts: [Int],
         unreadCount: Int,
+        isUnread: Bool = false,
         surfaces: [CustomSidebarSurfaceSnapshot],
         surfaceCount: Int,
         customDescription: String?,
@@ -106,7 +115,10 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
         latestConversationMessage: String?,
         latestSubmittedMessage: String?,
         latestSubmittedAt: Date?,
-        remote: Remote?
+        remote: Remote?,
+        groupId: UUID? = nil,
+        taskStatusRawValue: String? = nil,
+        agents: [CustomSidebarAgentSnapshot] = []
     ) {
         self.id = id
         self.title = title
@@ -116,6 +128,7 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
         self.directory = directory
         self.listeningPorts = listeningPorts
         self.unreadCount = unreadCount
+        self.isUnread = isUnread
         self.surfaces = surfaces
         self.surfaceCount = surfaceCount
         self.customDescription = customDescription
@@ -128,5 +141,8 @@ public struct CustomSidebarWorkspaceSnapshot: Sendable, Equatable {
         self.latestSubmittedMessage = latestSubmittedMessage
         self.latestSubmittedAt = latestSubmittedAt
         self.remote = remote
+        self.groupId = groupId
+        self.taskStatusRawValue = taskStatusRawValue
+        self.agents = agents
     }
 }
